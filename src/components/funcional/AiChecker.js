@@ -3,7 +3,10 @@
 // Формат запроса — официальный пример документации (OpenAI-совместимый API).
 // Запросы идут через прокси CRA (см. "proxy" в package.json).
 
-const API_URL = '/v1/chat/completions';
+const API_URL =
+  process.env.NODE_ENV === 'development'
+    ? '/v1/chat/completions'
+    : 'https://ai.api.cloud.yandex.net/v1/chat/completions';
 const MODEL_SUFFIX = 'qwen3.6-35b-a3b';
 
 const SYSTEM_PROMPT = `
@@ -81,14 +84,23 @@ export async function checkSolutionByAI(file, apiKey, folderId) {
   };
 
   const send = async () => {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify(body),
-    });
+    let res;
+
+    try {
+      res = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify(body),
+      });
+    } catch (e) {
+      throw new Error(
+        'Браузер не смог достучаться до Яндекса из онлайн-версии (блокировка CORS). ' +
+        'Проверка по фото гарантированно работает в локальной версии (npm start).'
+      );
+    }
 
     if (!res.ok) {
       const t = await res.text();
